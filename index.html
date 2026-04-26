@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0b1120">
+    <title>Simon's Proz | Gestão Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0b1120; color: white; -webkit-tap-highlight-color: transparent; }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        .glass-card { background: #161e31; border: 1px solid #242f48; }
+        .active-tab { color: #10b981; }
+        .btn-day.active { background-color: #10b981; color: #0b1120; border-color: #10b981; }
+        input { background-color: #0b1120 !important; border: 1px solid #242f48 !important; outline: none !important; color: white !important; padding: 12px !important; border-radius: 12px !important; width: 100%; font-size: 14px; }
+        .modal-config { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 100; align-items: center; justify-content: center; }
+        .modal-config.active { display: flex; }
+        .progress-container { height: 10px; background: #0b1120; border-radius: 20px; overflow: hidden; border: 1px solid #242f48; }
+        .progress-bar { height: 100%; background: linear-gradient(90deg, #10b981, #34d399); transition: width 0.5s ease; }
+        .parcela-badge { background: #10b981; color: #0b1120; padding: 2px 8px; border-radius: 6px; font-weight: 900; font-size: 10px; }
+        .btn-delete-quick { color: #ef4444; opacity: 0.6; padding: 8px; transition: all 0.2s; }
+    </style>
+</head>
+<body class="pb-28">
+
+    <header class="p-6 flex justify-between items-center sticky top-0 bg-[#0b1120] z-50">
+        <div class="flex items-center gap-2">
+            <h1 id="app-name-display" class="text-xl font-black italic text-white"><span class="text-[#10b981]">Simon's</span>Proz</h1>
+            <button onclick="toggleModalConfig(true)" class="text-zinc-600 hover:text-[#10b981] ml-1">⚙️</button>
+        </div>
+        <button onclick="switchTab('novo')" class="w-10 h-10 bg-[#10b981] rounded-full flex items-center justify-center text-[#0b1120] shadow-lg">➕</button>
+    </header>
+
+    <div id="modal-config" class="modal-config p-6">
+        <div class="glass-card w-full max-w-sm rounded-[2rem] p-8 space-y-6">
+            <h3 class="text-xl font-black italic uppercase">Ajustes</h3>
+            <div class="space-y-3">
+                <button onclick="configurarNomeApp()" class="w-full bg-zinc-800 p-4 rounded-xl text-left text-xs font-bold uppercase">Mudar Nome App</button>
+                <button onclick="solicitarPermissaoNotificacao()" class="w-full bg-blue-900/20 border border-blue-900/50 text-blue-400 p-4 rounded-xl text-left text-xs font-bold uppercase">🔔 Ativar Alertas no Celular</button>
+                <button onclick="testarNotificacao()" class="w-full bg-orange-900/20 border border-orange-900/50 text-orange-400 p-4 rounded-xl text-left text-xs font-bold uppercase">⚡ Testar Notificação Agora</button>
+                <button onclick="resetarAplicativo()" class="w-full bg-red-900/20 border border-red-900/50 text-red-500 p-4 rounded-xl text-left text-xs font-bold uppercase">Apagar Tudo (Reset)</button>
+            </div>
+            <button onclick="toggleModalConfig(false)" class="w-full py-2 text-zinc-500 uppercase font-bold text-[10px]">Fechar</button>
+        </div>
+    </div>
+
+    <div id="content" class="px-6">
+        <section id="view-painel" class="tab-content space-y-4">
+            <h2 class="text-3xl font-black uppercase italic tracking-tighter">Carteira</h2>
+            <div id="lista-contratos" class="space-y-3"></div>
+        </section>
+
+        <section id="view-resumo" class="tab-content hidden space-y-4 pb-10"></section>
+
+        <section id="view-novo" class="tab-content hidden pb-10">
+            <div class="glass-card rounded-[1.5rem] p-6 space-y-5">
+                <h2 class="text-2xl font-black italic uppercase leading-none">Novo Contrato</h2>
+                <div class="space-y-4">
+                    <input id="in-nome" type="text" placeholder="Nome do Cliente">
+                    <div class="grid grid-cols-2 gap-3">
+                        <input id="in-valor" type="number" placeholder="Valor Total" class="mono">
+                        <input id="in-parcelas" type="number" placeholder="Total Parcelas" class="mono">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div><label class="text-[8px] text-zinc-500 uppercase ml-1">Data Empréstimo</label><input id="in-data-inicio" type="date"></div>
+                        <div><label class="text-[8px] text-orange-500 uppercase ml-1">Data 1ª Parcela</label><input id="in-data-primeira" type="date"></div>
+                    </div>
+                    <input id="in-diaria" type="number" placeholder="Valor Diário R$" class="text-lg font-bold mono text-[#10b981]">
+                    <div class="flex justify-between gap-1">
+                        <button onclick="toggleDay(0, this)" class="btn-day w-9 h-9 rounded-lg border border-zinc-800 text-[10px] font-bold">D</button>
+                        <button onclick="toggleDay(1, this)" class="btn-day active w-9 h-9 rounded-lg border border-zinc-800 text-[10px] font-bold">S</button>
+                        <button onclick="toggleDay(2, this)" class="btn-day active w-9 h-9 rounded-lg border border-zinc-800 text-[10px] font-bold">T</button>
+                        <button onclick="toggleDay(3, this)" class="btn-day active w-9 h-9 rounded-lg border border-zinc-800 text-[10px] font-bold">Q</button>
+                        <button onclick="toggleDay(4, this)" class="btn-day active w-9 h-9 rounded-lg border border-zinc-800 text-[10px] font-bold">Q</button>
+                        <button onclick="toggleDay(5, this)" class="btn-day active w-9 h-9 rounded-lg border border-zinc-800 text-[10px] font-bold">S</button>
+                        <button onclick="toggleDay(6, this)" class="btn-day w-9 h-9 rounded-lg border border-zinc-800 text-[10px] font-bold">S</button>
+                    </div>
+                    <button onclick="salvarContrato()" class="w-full bg-[#10b981] text-[#0b1120] font-black py-4 rounded-xl shadow-lg">ATIVAR CONTRATO</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <nav class="fixed bottom-0 left-0 right-0 glass-card border-t border-zinc-800 px-8 py-4 flex justify-between items-center z-50 rounded-t-[1.5rem]">
+        <button onclick="switchTab('painel')" id="tab-painel" class="flex flex-col items-center gap-1 active-tab">🗂️<span class="text-[8px] font-black uppercase">Painel</span></button>
+        <button onclick="switchTab('resumo')" id="tab-resumo" class="flex flex-col items-center gap-1 text-zinc-500">📊<span class="text-[8px] font-black uppercase">Detalhes</span></button>
+    </nav>
+
+    <script>
+        let contratos = JSON.parse(localStorage.getItem('contratos')) || [];
+        let diasAtivos = [1, 2, 3, 4, 5];
+
+        function salvarLocal() { localStorage.setItem('contratos', JSON.stringify(contratos)); }
+
+        // --- SISTEMA DE NOTIFICAÇÃO ---
+        function solicitarPermissaoNotificacao() {
+            if (!("Notification" in window)) return alert("Este navegador não suporta notificações.");
+            Notification.requestPermission().then(permission => {
+                if (permission === "granted") alert("Notificações ativadas com sucesso!");
+            });
+        }
+
+        function enviarAlerta(titulo, mensagem) {
+            if (Notification.permission === "granted") {
+                new Notification(titulo, { body: mensagem, icon: 'https://cdn-icons-png.flaticon.com/512/3135/3135706.png' });
+            }
+        }
+
+        function testarNotificacao() {
+            enviarAlerta("Teste de Sistema ⚡", "As notificações do Simon's Proz estão funcionando!");
+        }
+
+        function verificarCobrancasDoDia() {
+            const hoje = new Date();
+            const diaSemana = hoje.getDay();
+            let devedoresHoje = 0;
+
+            contratos.forEach(c => {
+                if (c.dias.includes(diaSemana) && c.pagas < c.numParcelas) {
+                    devedoresHoje++;
+                }
+            });
+
+            if (devedoresHoje > 0) {
+                enviarAlerta("Cobranças de Hoje 📅", `Você tem ${devedoresHoje} parcelas para receber hoje. Confira o painel!`);
+            }
+        }
+
+        // Executa ao abrir o app
+        setTimeout(verificarCobrancasDoDia, 2000);
+
+        // --- FUNÇÕES CORE ---
+        function calcularData(dataRef, parcelas, dias) {
+            let d = new Date(dataRef);
+            while (!dias.includes(d.getDay())) d.setDate(d.getDate() + 1);
+            for(let i=1; i < parcelas; i++) {
+                do { d.setDate(d.getDate() + 1); } while (!dias.includes(d.getDay()));
+            }
+            return d.toLocaleDateString('pt-br');
+        }
+
+        function switchTab(t) {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+            const target = document.getElementById('view-' + t);
+            if(target) target.classList.remove('hidden');
+            if(t === 'painel') renderLista();
+            window.scrollTo(0,0);
+        }
+
+        function toggleDay(d, btn) {
+            diasAtivos.includes(d) ? diasAtivos = diasAtivos.filter(x => x !== d) : diasAtivos.push(d);
+            btn.classList.toggle('active');
+        }
+
+        function salvarContrato() {
+            const nome = document.getElementById('in-nome').value;
+            const parc = parseInt(document.getElementById('in-parcelas').value);
+            const data1 = document.getElementById('in-data-primeira').value;
+            const diaria = parseFloat(document.getElementById('in-diaria').value);
+            if(!nome || isNaN(parc) || !data1) return alert("Preencha tudo!");
+
+            contratos.push({
+                id: Date.now(), nome, numParcelas: parc, diaria, pagas: 0, 
+                dias: [...diasAtivos], dataPrimeira: data1, 
+                dataFinalFixa: calcularData(data1 + "T12:00:00", parc, diasAtivos),
+                historico: []
+            });
+            salvarLocal();
+            switchTab('painel');
+        }
+
+        function renderLista() {
+            const container = document.getElementById('lista-contratos');
+            container.innerHTML = '';
+            if(contratos.length === 0) {
+                container.innerHTML = '<div class="text-center py-10 text-zinc-600 text-xs font-bold uppercase">Sem contratos</div>';
+                return;
+            }
+            contratos.forEach(c => {
+                const perc = ((c.pagas / c.numParcelas) * 100).toFixed(0);
+                container.innerHTML += `
+                <div class="glass-card p-4 rounded-2xl mb-3 flex items-center gap-3">
+                    <div onclick="verDetalhes(${c.id})" class="flex-1">
+                        <div class="flex justify-between items-center mb-2">
+                            <div><h4 class="font-black uppercase text-xs">${c.nome}</h4>
+                            <p class="text-[8px] text-zinc-500 uppercase">Fim: <span class="text-orange-500">${c.dataFinalFixa}</span></p></div>
+                            <span class="parcela-badge font-mono">${c.pagas}/${c.numParcelas}</span>
+                        </div>
+                        <div class="progress-container"><div class="progress-bar" style="width: ${perc}%"></div></div>
+                    </div>
+                    <button onclick="deletar(${c.id})" class="text-red-500 opacity-50 px-2">🗑️</button>
+                </div>`;
+            });
+        }
+
+        function verDetalhes(id) {
+            const c = contratos.find(x => x.id === id);
+            if(!c) return;
+            const perc = ((c.pagas / c.numParcelas) * 100).toFixed(0);
+            const quitado = c.pagas >= c.numParcelas;
+            const histHtml = c.historico.slice().reverse().map((h, i) => `
+                <div class="flex justify-between items-center text-[10px] mb-2 border-l-2 border-zinc-800 pl-2">
+                    <span class="text-zinc-300">${h.tipo === 'pago' ? '✅ Pago' : '❌ Adiado'} - <small class="text-zinc-500">${h.data}</small></span>
+                    <button onclick="desfazer(${c.id}, ${c.historico.length - 1 - i})" class="text-red-500 font-black uppercase text-[9px]">Desfazer</button>
+                </div>
+            `).join('');
+
+            document.getElementById('view-resumo').innerHTML = `
+                <div class="space-y-4">
+                    <h2 class="text-2xl font-black uppercase">${c.nome}</h2>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="glass-card p-4 rounded-2xl text-center"><span class="text-[9px] text-zinc-500 uppercase font-black">Progresso</span><p class="text-3xl font-black text-[#10b981] mono">${perc}%</p></div>
+                        <div class="glass-card p-4 rounded-2xl text-center"><span class="text-[9px] text-zinc-500 uppercase font-black">Término</span><p class="text-lg font-black mono mt-1">${c.dataFinalFixa}</p></div>
+                    </div>
+                    <div class="glass-card p-5 rounded-2xl space-y-4 text-center">
+                        <p class="text-2xl font-black text-[#10b981] mono">R$ ${c.diaria.toFixed(2)}</p>
+                        ${quitado ? '<p class="text-[#10b981] font-black uppercase">QUITADO</p>' : `
+                            <div class="grid grid-cols-2 gap-3">
+                                <button onclick="registrar(${c.id}, 'pago')" class="bg-[#10b981] text-[#0b1120] font-black py-4 rounded-xl text-xs">PAGOU</button>
+                                <button onclick="registrar(${c.id}, 'adiar')" class="bg-red-500/10 text-red-500 border border-red-500/20 font-black py-4 rounded-xl text-xs">ADIAR</button>
+                            </div>
+                        `}
+                    </div>
+                    <div class="glass-card p-4 rounded-2xl">
+                        <h4 class="text-[10px] font-black uppercase text-zinc-500 mb-3 tracking-widest">Histórico</h4>
+                        <div class="max-h-32 overflow-y-auto">${histHtml || '<p class="text-[10px] text-zinc-600">Vazio</p>'}</div>
+                    </div>
+                    <button onclick="switchTab('painel')" class="w-full bg-zinc-800 text-zinc-300 py-3 rounded-xl text-[10px] font-black uppercase">Voltar</button>
+                </div>`;
+            switchTab('resumo');
+        }
+
+        function registrar(id, tipo) {
+            const c = contratos.find(x => x.id === id);
+            const hoje = new Date().toLocaleDateString('pt-br');
+            if (tipo === 'pago') {
+                if(c.pagas < c.numParcelas) { c.pagas++; c.historico.push({ tipo: 'pago', data: hoje }); }
+            } else {
+                c.numParcelas++;
+                const partes = c.dataFinalFixa.split('/');
+                let d = new Date(partes[2], partes[1]-1, partes[0], 12, 0, 0);
+                do { d.setDate(d.getDate() + 1); } while (!c.dias.includes(d.getDay()));
+                c.dataFinalFixa = d.toLocaleDateString('pt-br');
+                c.historico.push({ tipo: 'adiar', data: hoje, dataAnterior: partes.join('/') });
+            }
+            salvarLocal();
+            verDetalhes(id);
+        }
+
+        function desfazer(id, index) {
+            const c = contratos.find(x => x.id === id);
+            const acao = c.historico[index];
+            if (acao.tipo === 'pago') { c.pagas--; } 
+            else { c.numParcelas--; c.dataFinalFixa = acao.dataAnterior; }
+            c.historico.splice(index, 1);
+            salvarLocal();
+            verDetalhes(id);
+        }
+
+        function deletar(id) { 
+            if(confirm("Excluir contrato?")) { contratos = contratos.filter(x => x.id !== id); salvarLocal(); renderLista(); switchTab('painel'); } 
+        }
+
+        function resetarAplicativo() {
+            if(confirm("Apagar TUDO?")) { contratos = []; salvarLocal(); location.reload(); }
+        }
+
+        function aplicarNomeApp() {
+            const n = localStorage.getItem('app_name') || "Simon's Proz";
+            document.getElementById('app-name-display').innerHTML = `<span class="text-[#10b981]">${n.split(' ')[0]}</span> ${n.split(' ').slice(1).join(' ')}`;
+        }
+
+        function configurarNomeApp() {
+            const n = prompt("Novo Nome:");
+            if(n) { localStorage.setItem('app_name', n); aplicarNomeApp(); }
+        }
+
+        function toggleModalConfig(v) { document.getElementById('modal-config').classList.toggle('active', v); }
+
+        window.onload = () => { aplicarNomeApp(); renderLista(); };
+    </script>
+</body>
+</html>
